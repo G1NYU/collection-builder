@@ -1,14 +1,604 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Nuvio Configurator</title>
-    <link rel="icon" type="image/png" href="/favicon.png" />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collection Builder — for NuvioTV</title>
+  <meta name="description" content="Build, manage and export JSON collections for NuvioTV visually. Open-source, fast, and beautiful." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --surface2: #1a1a1a;
+      --border: rgba(255,255,255,0.07);
+      --accent: #e8ff47;
+      --accent-dim: rgba(232,255,71,0.12);
+      --text: #f0f0f0;
+      --muted: #666;
+      --muted2: #999;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* noise overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.4;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.25rem 3rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10,10,10,0.8);
+      backdrop-filter: blur(16px);
+    }
+    .nav-logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .nav-logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 2rem; list-style: none; }
+    .nav-links a {
+      color: var(--muted2);
+      text-decoration: none;
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      background: var(--accent);
+      color: #000;
+      padding: 0.5rem 1.25rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      letter-spacing: 0.04em;
+      transition: opacity 0.2s;
+    }
+    .nav-cta:hover { opacity: 0.85; }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 10rem 3rem 6rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-glow {
+      position: absolute;
+      top: -200px; right: -200px;
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(232,255,71,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1.75rem;
+    }
+    .hero-eyebrow::before {
+      content: '';
+      display: inline-block;
+      width: 24px; height: 1px;
+      background: var(--accent);
+    }
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(3.2rem, 8vw, 7.5rem);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      max-width: 900px;
+      margin-bottom: 2rem;
+    }
+    h1 em {
+      font-style: normal;
+      color: var(--accent);
+    }
+    .hero-sub {
+      font-size: 1.1rem;
+      color: var(--muted2);
+      max-width: 520px;
+      margin-bottom: 2.5rem;
+      line-height: 1.7;
+    }
+    .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      padding: 0.85rem 2rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+      letter-spacing: 0.04em;
+      transition: opacity 0.2s, transform 0.15s;
+      display: inline-flex; align-items: center; gap: 0.5rem;
+    }
+    .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-ghost {
+      border: 1px solid var(--border);
+      color: var(--muted2);
+      padding: 0.85rem 2rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      text-decoration: none;
+      letter-spacing: 0.04em;
+      transition: border-color 0.2s, color 0.2s;
+      display: inline-flex; align-items: center; gap: 0.5rem;
+    }
+    .btn-ghost:hover { border-color: rgba(255,255,255,0.25); color: var(--text); }
+
+    /* ── SECTIONS ── */
+    section { padding: 7rem 3rem; }
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+    h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2rem, 4.5vw, 3.5rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      max-width: 700px;
+      margin-bottom: 1rem;
+    }
+    h2 em { font-style: normal; color: var(--accent); }
+    .section-intro {
+      color: var(--muted2);
+      max-width: 520px;
+      margin-bottom: 4rem;
+      font-size: 1rem;
+      line-height: 1.7;
+    }
+    hr.divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 0 3rem;
+    }
+
+    /* ── FEATURES ── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .feature-card {
+      background: var(--surface);
+      padding: 2.5rem;
+      transition: background 0.2s;
+    }
+    .feature-card:hover { background: var(--surface2); }
+    .feature-icon {
+      width: 40px; height: 40px;
+      background: var(--accent-dim);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1.5rem;
+      font-size: 1.2rem;
+    }
+    .feature-card h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+    .feature-card p { font-size: 0.88rem; color: var(--muted2); line-height: 1.7; }
+
+    /* ── STACK ── */
+    .stack-section { background: var(--surface); }
+    .stack-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .stack-badge {
+      border: 1px solid var(--border);
+      padding: 0.55rem 1.1rem;
+      border-radius: 100px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--muted2);
+      display: flex; align-items: center; gap: 0.45rem;
+      letter-spacing: 0.02em;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .stack-badge:hover { border-color: var(--accent); color: var(--text); }
+    .stack-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+    /* ── NUVIO CONNECTION ── */
+    .nuvio-section {
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+    }
+    .nuvio-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6rem;
+      align-items: center;
+    }
+    .nuvio-text h2 { max-width: 100%; }
+    .nuvio-text p { color: var(--muted2); font-size: 0.95rem; line-height: 1.8; margin-bottom: 1.25rem; }
+    .nuvio-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.5rem;
+    }
+    .nuvio-card-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1.25rem;
+    }
+    .nuvio-list { list-style: none; display: flex; flex-direction: column; gap: 1rem; }
+    .nuvio-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      font-size: 0.88rem;
+      color: var(--muted2);
+      line-height: 1.6;
+    }
+    .nuvio-list li::before {
+      content: '→';
+      color: var(--accent);
+      flex-shrink: 0;
+      margin-top: 0.05rem;
+    }
+
+    /* ── GETTING STARTED ── */
+    .start-section { background: var(--surface); }
+    .steps { display: flex; flex-direction: column; gap: 0; }
+    .step {
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      gap: 2rem;
+      padding: 2rem 0;
+      border-bottom: 1px solid var(--border);
+      align-items: start;
+    }
+    .step:last-child { border-bottom: none; }
+    .step-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--border);
+      line-height: 1;
+      padding-top: 0.25rem;
+    }
+    .step-content h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+    .step-content p { font-size: 0.88rem; color: var(--muted2); margin-bottom: 0.75rem; }
+    pre {
+      background: #0d0d0d;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      overflow-x: auto;
+      margin-top: 0.75rem;
+    }
+    code {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.82rem;
+      color: var(--accent);
+      line-height: 1.8;
+    }
+
+    /* ── SUPPORT ── */
+    .support-section {
+      background: var(--bg);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .support-section h2 { max-width: 600px; text-align: center; margin: 0 auto 1rem; }
+    .support-section p { color: var(--muted2); max-width: 420px; margin: 0 auto 2.5rem; }
+    .paypal-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: #0070ba;
+      color: #fff;
+      padding: 0.85rem 2rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+      letter-spacing: 0.04em;
+      transition: opacity 0.2s;
+    }
+    .paypal-btn:hover { opacity: 0.88; }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 3rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .footer-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 0.9rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .footer-logo span { color: var(--accent); }
+    footer p { font-size: 0.78rem; color: var(--muted); }
+    .footer-links { display: flex; gap: 1.5rem; }
+    .footer-links a {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .footer-links a:hover { color: var(--text); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      nav { padding: 1rem 1.5rem; }
+      .nav-links { display: none; }
+      .hero { padding: 8rem 1.5rem 4rem; }
+      section { padding: 5rem 1.5rem; }
+      hr.divider { margin: 0 1.5rem; }
+      .nuvio-inner { grid-template-columns: 1fr; gap: 3rem; }
+      footer { padding: 2rem 1.5rem; flex-direction: column; align-items: flex-start; }
+      .step { grid-template-columns: 50px 1fr; gap: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a href="#" class="nav-logo">Collection<span>Builder</span></a>
+    <ul class="nav-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#stack">Stack</a></li>
+      <li><a href="#nuvio">NuvioTV</a></li>
+      <li><a href="#start">Get Started</a></li>
+    </ul>
+    <a href="https://github.com/G1NYU/collection-builder" target="_blank" rel="noopener" class="nav-cta">GitHub →</a>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <span class="hero-eyebrow">Open Source Tool</span>
+    <h1>Build <em>Collections</em><br>for NuvioTV<br>Visually.</h1>
+    <p class="hero-sub">A powerful, open-source collection builder that lets you create, manage, and export JSON configuration files for NuvioTV — no manual editing required.</p>
+    <div class="hero-actions">
+      <a href="#start" class="btn-primary">Get Started ↓</a>
+      <a href="https://github.com/G1NYU/collection-builder" target="_blank" rel="noopener" class="btn-ghost">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+        View on GitHub
+      </a>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- FEATURES -->
+  <section id="features">
+    <p class="section-label">What it does</p>
+    <h2>Everything you need to<br><em>build collections.</em></h2>
+    <p class="section-intro">From creating structured JSON configs to managing multiple collections, the builder handles the complexity so you don't have to.</p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🗂️</div>
+        <h3>Collection Builder</h3>
+        <p>Create and manage fully customized collection configurations with a clean visual interface. No JSON knowledge required.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📦</div>
+        <h3>JSON Export</h3>
+        <p>Export production-ready JSON data files compatible with NuvioTV's collection format in one click.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>Lightning Fast</h3>
+        <p>Built on Vite for near-instant load times and a smooth development experience. No waiting around.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎨</div>
+        <h3>Modern UI</h3>
+        <p>Polished, responsive interface powered by React 19, Tailwind CSS v4, and Shadcn UI components.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📱</div>
+        <h3>Fully Responsive</h3>
+        <p>Works seamlessly across desktop and mobile — build your collections from anywhere.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔓</div>
+        <h3>Open Source</h3>
+        <p>Fully open source and self-hostable. Fork it, extend it, make it yours. Contributions welcome.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- STACK -->
+  <section id="stack" class="stack-section">
+    <p class="section-label">Built with</p>
+    <h2>A modern,<br><em>battle-tested</em> stack.</h2>
+    <p class="section-intro">Every technology chosen for performance, developer experience, and long-term maintainability.</p>
+    <div class="stack-grid">
+      <span class="stack-badge"><span class="stack-dot"></span>React 19</span>
+      <span class="stack-badge"><span class="stack-dot"></span>Vite</span>
+      <span class="stack-badge"><span class="stack-dot"></span>TypeScript</span>
+      <span class="stack-badge"><span class="stack-dot"></span>Tailwind CSS v4</span>
+      <span class="stack-badge"><span class="stack-dot"></span>Shadcn UI</span>
+      <span class="stack-badge"><span class="stack-dot"></span>Motion</span>
+      <span class="stack-badge"><span class="stack-dot"></span>Lucide React</span>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- NUVIO CONNECTION -->
+  <section id="nuvio" class="nuvio-section">
+    <div class="nuvio-inner">
+      <div class="nuvio-text">
+        <p class="section-label">Why it exists</p>
+        <h2>Made for<br><em>NuvioTV.</em></h2>
+        <p>NuvioTV is a streaming platform that organizes content through collections — curated lists of movies, shows, and media. Managing these collections manually via raw JSON is tedious and error-prone.</p>
+        <p>Collection Builder was created to give NuvioTV users a visual, intuitive way to configure their collections without ever touching a JSON file directly.</p>
+        <a href="https://github.com/NuvioMedia/NuvioTV" target="_blank" rel="noopener" class="btn-ghost" style="width: fit-content;">View NuvioTV on GitHub →</a>
+      </div>
+      <div class="nuvio-card">
+        <p class="nuvio-card-label">Collections power</p>
+        <ul class="nuvio-list">
+          <li>Curated media libraries organized by genre, mood, or theme</li>
+          <li>Custom ordering and grouping of content for the best viewing experience</li>
+          <li>Personalized recommendations that go beyond algorithmic suggestions</li>
+          <li>Portable configuration files you can share with others</li>
+          <li>Full control over how NuvioTV presents your content</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- GETTING STARTED -->
+  <section id="start" class="start-section">
+    <p class="section-label">Setup</p>
+    <h2>Get up and running<br>in <em>minutes.</em></h2>
+    <p class="section-intro">Clone the repo, install dependencies, and start building collections locally in four steps.</p>
+    <div class="steps">
+      <div class="step">
+        <span class="step-num">01</span>
+        <div class="step-content">
+          <h3>Clone the Repository</h3>
+          <p>Download the source code to your machine.</p>
+          <pre><code>git clone https://github.com/G1NYU/collection-builder.git
+cd collection-builder</code></pre>
+        </div>
+      </div>
+      <div class="step">
+        <span class="step-num">02</span>
+        <div class="step-content">
+          <h3>Install Dependencies</h3>
+          <p>Install all required packages using npm.</p>
+          <pre><code>npm install</code></pre>
+        </div>
+      </div>
+      <div class="step">
+        <span class="step-num">03</span>
+        <div class="step-content">
+          <h3>Start Dev Server</h3>
+          <p>Launch the local development server. Default port is 5173.</p>
+          <pre><code>npm run dev</code></pre>
+        </div>
+      </div>
+      <div class="step">
+        <span class="step-num">04</span>
+        <div class="step-content">
+          <h3>Build for Production</h3>
+          <p>Generate optimized static files in the <code style="color:var(--muted2);background:none;border:none;padding:0;font-size:inherit;">dist/</code> directory, ready to deploy anywhere.</p>
+          <pre><code>npm run build</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- SUPPORT -->
+  <section class="support-section">
+    <p class="section-label">Support</p>
+    <h2>Like what<br>you <em>see?</em></h2>
+    <p>If Collection Builder saves you time and you want to support its ongoing development, a small contribution goes a long way.</p>
+    <a href="https://paypal.me/particularcatch" target="_blank" rel="noopener" class="paypal-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7.144 19.532l1.049-5.751c.11-.606.691-1.069 1.307-1.069h5.528c2.006 0 3.799-.812 4.951-2.168.702-.822 1.163-1.854 1.293-3.012C22.955 5.643 21.365 4 18.752 4H8.539c-.614 0-1.189.46-1.301 1.062L4.595 18.97c-.088.488.284.951.78.951h1.385c.416 0 .784-.317.384-.389zm9.905-12.5c-.344 2.254-1.981 3.343-4.394 3.343H11.17l.968-5.25h2.052c2.012 0 3.208.808 2.859 1.907z"/></svg>
+      Support via PayPal
+    </a>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div>
+      <div class="footer-logo">Collection<span>Builder</span></div>
+      <p style="margin-top:0.4rem;">Made with ♥ for the NuvioTV community.</p>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/G1NYU/collection-builder" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/NuvioMedia/NuvioTV" target="_blank" rel="noopener">NuvioTV</a>
+      <a href="#features">Features</a>
+      <a href="#start">Docs</a>
+    </div>
+  </footer>
+
+</body>
+</html>
